@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+
+<meta charset="utf-8"/>
+<title>TutorGS Map Pro</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+}
+
+#map{
+height:100vh;
+}
+
+.panel{
+position:absolute;
+top:10px;
+left:10px;
+background:white;
+padding:12px;
+z-index:999;
+box-shadow:0 0 10px rgba(0,0,0,0.3);
+border-radius:8px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="panel">
+<b>TutorGS Map</b><br>
+<span id="count">Đang tải...</span>
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+<script>
+
+const SHEET_URL =
+"https://docs.google.com/spreadsheets/d/1SfMrQ-8rjI1nCwM2rEQK2nY40nQ53MHp45i5BL4YfJc/gviz/tq?tqx=out:csv&gid=962361719"
+
+var map = L.map('map').setView([10.7769,106.7009],11)
+
+L.tileLayer(
+'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+{maxZoom:19}
+).addTo(map)
+
+var markers = L.markerClusterGroup()
+
+/* màu theo môn */
+
+const subjectColor = {
+"Toán":"red",
+"Anh":"blue",
+"Lý":"green",
+"Hóa":"orange"
+}
+
+/* load dữ liệu */
+
+fetch(SHEET_URL)
+.then(res=>res.text())
+.then(csv=>{
+
+let rows = csv.split("\n").slice(1)
+
+let count = 0
+
+rows.forEach(row=>{
+
+let cols = row.split(",")
+
+let name = cols[0]
+let subject = cols[1]
+let address = cols[2]
+let lat = parseFloat(cols[3])
+let lng = parseFloat(cols[4])
+let radius = parseFloat(cols[5])
+
+if(!lat || !lng) return
+
+let color = subjectColor[subject] || "gray"
+
+/* marker màu */
+
+let marker = L.circleMarker([lat,lng],{
+
+radius:7,
+color:color,
+fillColor:color,
+fillOpacity:0.9
+
+})
+
+marker.bindPopup(
+"<b>"+name+"</b><br>"+
+"Môn: "+subject+"<br>"+
+"Địa chỉ: "+address+"<br>"+
+"Bán kính: "+radius+" km"
+)
+
+markers.addLayer(marker)
+
+/* bán kính */
+
+L.circle([lat,lng],{
+radius:radius*1000,
+color:color,
+fillOpacity:0.05
+}).addTo(map)
+
+count++
+
+})
+
+map.addLayer(markers)
+
+document.getElementById("count").innerHTML =
+"Tổng gia sư: "+count
+
+})
+
+</script>
+
+</body>
+</html>
